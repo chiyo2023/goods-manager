@@ -1,0 +1,93 @@
+谷仓 · 二次元谷子管理看板 v1.2.0
+====================================
+
+一、这是什么
+  可自部署的二次元谷子（周边）管理看板，部署到群晖 NAS / 任意 Docker 环境。
+  后端 Node.js + Express + MySQL，前端 React + Ant Design + PWA 离线。
+  端口 5210。
+
+二、包里有什么
+  server/          后端源码
+  client/
+    dist/          前端构建产物（已构建，可直接托管）
+    src/           前端源码（二次开发用）
+    public/        PWA 资源（manifest / sw / 图标）
+    index.html     前端入口（构建用）
+    vite.config.js
+  docs/            升级包规范
+  scripts/         打包/构建脚本
+  Dockerfile       Docker 部署用（多阶段构建，含 HEALTHCHECK）
+  docker-compose.yml  一键拉起 MySQL + 应用（含健康检查宽限期）
+  .env.example     环境变量模板
+  README.md        详细文档
+  data/            空目录（图片/备份/升级备份用）
+
+三、最快跑起来（Docker，推荐）
+  1. 解压本包到任意目录
+  2. 复制 .env.example 为 .env，按需改密码
+     cp .env.example .env
+  3. 启动
+     docker compose up -d --build
+  4. 浏览器访问 http://localhost:5210
+  首次打开会引导你设置谷子类型和访问密码。
+  注意：MySQL 首次初始化要 60-90 秒，健康检查有 90 秒宽限期，请耐心等待。
+
+四、不用 Docker（直跑）
+  需要 Node.js >= 18 + MySQL 8（或 MariaDB 10.5+）
+  1. npm install
+  2. 配置数据库连接（环境变量 DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME）
+  3. npm start
+  4. 访问 http://localhost:5210
+
+五、导入外部数据
+  在「我的谷子」页面点「导入」，支持 .xlsx 和 .csv：
+  · Excel 表头智能映射（谷子名称/类型/作品IP/角色 等中英文写法都认）
+  · 含 currency/售出价格/售出日期/售出平台/预计到货 等新字段
+  · 含「想吃清单」工作表的 xlsx 会同时导入愿望清单
+  · 导入前有预览（将新增 X / 更新 Y / 跳过 Z + 错误明细），确认后才写库
+  · 导出的 xlsx 含全部字段，自导自再导入零丢失
+
+六、升级
+  在「设置 → 系统升级」上传 .tar.gz 升级包即可。
+  · 自动校验版本号（必须高于当前版本）
+  · 升级前自动备份当前代码到 data/upgrades/
+  · 升级后应用自动重启（配合 Docker restart 策略），无需手动 SSH
+  · 出问题可在同一页「历史版本」一键回滚
+  升级规范见 docs/UPGRADE-PACKAGE-SPEC.md
+
+七、数据在哪
+  · MySQL 数据库 goods_manager（表 goods/wishlist/settings/sessions/cabinets）
+  · 图片文件在 data/uploads/
+  · 每日自动备份在 data/backups/
+  · 升级前代码备份在 data/upgrades/
+
+八、忘记密码
+  进 MySQL 执行：
+  UPDATE settings SET password_hash=NULL, password_salt=NULL WHERE id=1;
+  然后重启应用即可免密进入，再到设置里重设。
+
+九、环境变量速查
+  PORT=5210                监听端口
+  DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME   MySQL 连接
+  MAX_UPLOAD_MB=20         单图上传上限
+  IMAGE_MAX_SIZE=1400      图片压缩最长边
+  BACKUP_ENABLED=true      每日自动备份
+  ALLOW_WEB_UPGRADE=true   允许网页上传升级包
+  NOTIFY_WEBHOOK           通知 webhook（留空不推）
+  完整列表见 README.md 环境变量表
+
+十、常用命令
+  docker compose logs -f goods-manager-mysql  看 MySQL 日志
+  docker compose logs -f goods-manager        看应用日志
+  docker compose ps                           看容器状态
+  docker compose restart                      重启
+  docker compose down                         停止（数据不丢）
+  docker compose down -v                      停止并删数据卷（数据丢失！）
+  docker compose up -d --build                更新代码后重建
+
+  本地开发：
+  npm run dev      同时起后端(5210)+前端(5173)
+  npm run build    重新构建前端
+
+十一、有问题
+  README.md 有完整 FAQ，或看 docs/UPGRADE-PACKAGE-SPEC.md。

@@ -1,0 +1,26 @@
+{
+  "name": "goods-manager",
+  "version": "1.2.0",
+  "private": true,
+  "description": "谷仓 —— 可自部署的二次元谷子管理看板",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "concurrently -n server,client -c magenta,cyan \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "npm run dev --workspace @goods-manager/server",
+    "dev:client": "npm run dev --workspace @goods-manager/client",
+    "build": "npm run build --workspace @goods-manager/client",
+    "preview": "npm run preview --workspace @goods-manager/client",
+    "lint": "npm run lint --workspace @goods-manager/client"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "license": "MIT"
+}

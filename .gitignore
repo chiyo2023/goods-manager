@@ -1,0 +1,26 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物
+client/dist/
+dist-packages/
+
+# 用户数据绝不进仓库（照片、备份、升级包都在这里）
+data/
+!data/.gitkeep
+
+# 密钥与本地环境
+.env
+.env.*
+!.env.example
+
+# 系统与编辑器杂项
+.DS_Store
+Thumbs.db
+*.log
+
+# 本地工具状态（与项目无关）
+.mnemon/
+mnemon/
+.agents/

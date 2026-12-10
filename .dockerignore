@@ -1,0 +1,20 @@
+node_modules
+**/node_modules
+
+# 用户数据绝不进镜像
+data
+
+# 构建产物由构建阶段生成，避免把本机旧产物带进上下文
+client/dist
+
+# 文档与仓库元数据
+*.md
+.github
+.agents
+
+.DS_Store
+.git
+
+# 密钥绝不进镜像
+.env
+.env.*

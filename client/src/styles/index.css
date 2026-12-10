@@ -1,0 +1,475 @@
+@import 'antd/dist/reset.css';
+:root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+/* 主题变量由 main.jsx 注入（--gm-accent/--gm-deep/--gm-tint1/--gm-tint2，随主题与暗色算法切换）。
+   次级文字 #595959 白底对比 7.0:1（≥4.5:1）；占位文字 #767676 白底 4.54:1（≥4.5:1）。
+   辅助文字下限 12px；次级文字统一 13px。 */
+:root {
+  --gm-text-secondary: #595959;
+  --gm-text-faint: #767676;
+  --gm-border: var(--ant-color-border, #f0f0f0);
+  --gm-fill: var(--ant-color-fill-tertiary, #f5f5f5);
+  --gm-accent: #d94675;
+  --gm-deep: #8f3d92;
+  --gm-tint1: #fff0f4;
+  --gm-tint2: #f1eafa;
+}
+* { box-sizing: border-box; } body { margin: 0; } /* 固定侧栏：只有内容区滚动，Sider 不随页面滚动 */
+
+/* ========== 液态玻璃功能层（Liquid Glass functional layer） ==========
+   层级纪律（Apple HIG materials.md / liquid-glass.md）：
+   - 玻璃只出现在"浮动功能层"：顶栏、桌面侧栏、手机底部导航、批量操作条。
+   - 内容层（卡片、列表、表单、壁纸）一律不透明，不上玻璃。
+   - Regular 变体：blur 24px + saturate 1.4；填充浅色 65% 白 / 暗色 55% 黑；
+     1px 半透明高光边。数值取自 liquid-glass.md 跨平台转译起点。
+   - 无障碍回退：prefers-reduced-transparency 或不支持 backdrop-filter 时回实底。 */
+:root {
+  --gm-glass-blur: 24px;
+  --gm-glass-fill: rgba(255, 255, 255, .65);
+  --gm-glass-border: rgba(255, 255, 255, .55);
+  --gm-glass-shadow: 0 8px 32px rgba(0, 0, 0, .10);
+}
+:root[data-gm-dark="dark"] {
+  --gm-glass-fill: rgba(20, 20, 24, .55);
+  --gm-glass-border: rgba(255, 255, 255, .16);
+  --gm-glass-shadow: 0 8px 32px rgba(0, 0, 0, .45);
+}
+.glass, .topbar, .ant-layout-sider, .glass-tabbar, .batch-bar {
+  background: var(--gm-glass-fill);
+  -webkit-backdrop-filter: blur(var(--gm-glass-blur)) saturate(1.4);
+  backdrop-filter: blur(var(--gm-glass-blur)) saturate(1.4);
+}
+/* WebGL 液态玻璃接管后：隐藏 CSS 填充与模糊（双层玻璃会互相抵消折射效果），
+   元素自身只保留边框高光；fallback（无 WebGL2）时恢复 CSS 玻璃 */
+.topbar[data-liquid-glass="webgl"], .glass-tabbar[data-liquid-glass="webgl"] {
+  background: transparent;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: none;
+}
+.topbar[data-liquid-glass="webgl"] { border-bottom-color: var(--gm-glass-border); }
+/* 胶囊形态在 WebGL 模式下保留完整边框（高光轮廓是悬浮玻璃的关键视觉） */
+/* fallback 标记时保持原 CSS 玻璃（无需额外规则，上面的基础规则即生效） */
+/* 无障碍回退：减少透明度 / 浏览器不支持 backdrop-filter → 回实底 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topbar, .ant-layout-sider, .glass-tabbar, .batch-bar { background: var(--ant-color-bg-container, #fff); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar, .ant-layout-sider, .glass-tabbar, .batch-bar {
+    background: var(--ant-color-bg-container, #fff);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
+
+.app-layout { min-height: 100vh; height: 100vh; overflow: hidden; }
+.app-main { overflow: hidden; }
+.content-scroll { height: 100%; overflow-y: auto; }
+@media (max-width: 768px) { .app-layout { height: auto; overflow: visible; } .content-scroll { height: auto; overflow: visible; } }
+/* my 页无顶栏：内容区自己避开状态栏 */
+@media (max-width: 768px) { .content.my-content { padding-top: calc(16px + env(safe-area-inset-top, 0px)); } }
+/* 手机二级页同样不渲染顶栏：内容区避开状态栏 + 左上让出悬浮返回按钮的位置 */
+@media (max-width: 768px) {
+  /* 审查修正④：padding-left:60px 会把整页内容挤偏（"排版乱"的根因）。
+     悬浮返回按钮 top≈10px、高 40px，而本规则的 padding-top 已经把内容
+     压到按钮下缘之下 —— 横向让位毫无必要，删掉后内容恢复通栏对称。 */
+  .content.mobile-sub { padding-top: calc(16px + env(safe-area-inset-top, 0px) + 44px); }
+}
+.brand { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 20px; color: var(--ant-color-text, rgba(0,0,0,.88)); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.brand-avatar { background: linear-gradient(135deg, var(--gm-accent), var(--gm-deep)) !important; font-weight: 700; }
+.topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--gm-glass-border); box-shadow: var(--gm-glass-shadow); }
+/* 沉浸状态栏（iOS PWA black-translucent）：玻璃顶栏延伸到状态栏底下，
+   状态栏文字压在玻璃上，操作元素下移避开状态栏区域 */
+@media (max-width: 768px) { .topbar { padding-top: env(safe-area-inset-top, 0px); min-height: calc(64px + env(safe-area-inset-top, 0px)); } }
+/* 桌面端把右侧动作区推到最右；手机二级页只有返回按钮时它必须留在左侧 */
+.topbar > .topbar-actions, .topbar > .global-search { margin-left: auto; }
+.content { padding: 28px; max-width: 1500px; width: 100%; margin: auto; }
+.global-search { margin-left: auto; } .global-search .ant-input-search { width: min(320px, 28vw); }
+/* 桌面搜索框：玻璃上的透明胶囊 —— 无白底，只留描边分隔，聚焦上浮 */
+.global-search .ant-input-search > .ant-input-group-addon,
+.global-search .ant-input-affix-wrapper,
+.global-search .ant-input-search .ant-input,
+.global-search .ant-input-search > .ant-input-group-addon .ant-btn {
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+.global-search .ant-input-search .ant-input { border-radius: 999px 0 0 999px; }
+.global-search .ant-input-search > .ant-input-group-addon .ant-btn { border-radius: 0 999px 999px 0; background: transparent; }
+.global-search .ant-input-search .ant-input-affix-wrapper,
+.global-search .ant-input-search > .ant-input { border: 1px solid var(--gm-glass-border); }
+.global-search .ant-input-search > .ant-input-group-addon .ant-btn { border: 1px solid var(--gm-glass-border); border-left: none; }
+.global-search .ant-input-search:focus-within {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
+  transform: translateY(-1px);
+  transition: transform .2s, box-shadow .2s;
+}
+.global-search .ant-input-search:focus-within .ant-input,
+.global-search .ant-input-search:focus-within .ant-input-affix-wrapper,
+.global-search .ant-input-search:focus-within > .ant-input-group-addon .ant-btn {
+  border-color: var(--gm-accent);
+}
+.mobile-search-button { display: none; }
+/* 手机顶栏：返回按钮 + 通栏搜索框 */
+.mobile-back { flex-shrink: 0; }
+/* 液态玻璃悬浮返回按钮（手机二级页）：fixed 悬浮、与顶栏解耦，
+   top 用 safe-area 留出沉浸状态栏空间（用户反馈：返回按钮别贴状态栏太近）。
+   border-radius 加 !important：antd Button 默认 4px 圆角优先级更高会盖掉 999px，
+   导致按钮显示为圆角矩形而非正圆（用户反馈②） */
+.glass-float-back {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 12px;
+  z-index: 30;
+  flex-shrink: 0; width: 40px; height: 40px;
+  border-radius: 999px !important;
+  background: var(--gm-glass-fill) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid var(--gm-glass-border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .12);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+}
+/* 图标 18px 并居中（antd text 按钮图标继承行高，显式锁定避免偏移） */
+.glass-float-back .anticon {
+  font-size: 18px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.glass-float-back:active { transform: scale(.94); }
+/* 审查修正④："返回键不圆"的根因：antd cssinjs 运行时注入在 index.css 之后，
+   同特异性下 .ant-btn 的 height(32px)/padding(4px 11px) 盖掉上面的 40px/0，
+   按钮实际是 40×32 的胶囊 —— 视觉上就是"不圆"。用双类选择器压过 antd。 */
+.ant-btn.glass-float-back {
+  width: 40px; height: 40px; min-width: 40px;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  line-height: 1;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-float-back { background: var(--ant-color-bg-container, #fff) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.mobile-global-search { flex: 1; min-width: 0; }
+.mobile-global-search .ant-input-search { width: 100%; }
+/* 搜索框：玻璃上的透明胶囊 —— 无白底，描边胶囊，聚焦上浮 */
+.mobile-global-search .ant-input-search > .ant-input-group-addon,
+.mobile-global-search .ant-input-affix-wrapper,
+.mobile-global-search .ant-input-search .ant-input,
+.mobile-global-search .ant-input-search > .ant-input-group-addon .ant-btn {
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+.mobile-global-search .ant-input-search .ant-input { border-radius: 999px 0 0 999px; }
+.mobile-global-search .ant-input-search > .ant-input-group-addon .ant-btn { border-radius: 0 999px 999px 0; background: transparent; }
+.mobile-global-search .ant-input-search .ant-input-affix-wrapper,
+.mobile-global-search .ant-input-search > .ant-input { border: 1px solid var(--gm-glass-border); }
+.mobile-global-search .ant-input-search > .ant-input-group-addon .ant-btn { border: 1px solid var(--gm-glass-border); border-left: none; }
+.mobile-global-search .ant-input-search:focus-within {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
+  transform: translateY(-1px);
+  transition: transform .2s, box-shadow .2s;
+}
+.mobile-global-search .ant-input-search:focus-within .ant-input,
+.mobile-global-search .ant-input-search:focus-within .ant-input-affix-wrapper,
+.mobile-global-search .ant-input-search:focus-within > .ant-input-group-addon .ant-btn {
+  border-color: var(--gm-accent);
+}
+/* 手机底部液态玻璃导航：悬浮胶囊（iOS 26 floating tab bar）
+   选中项背后浮起一枚滑动玻璃胶囊（.tab-pill），transition 产生原生手感 */
+.glass-tabbar {
+  position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: 12px; right: 12px; z-index: 20;
+  display: flex; justify-content: space-around; align-items: center;
+  border: 1px solid var(--gm-glass-border);
+  border-radius: 999px;
+  padding: 4px 8px;
+  box-shadow: var(--gm-glass-shadow);
+  /* 关闭 WebKit 点击高亮（默认是矩形色块 → 用户反馈"点按变长方形"） */
+  -webkit-tap-highlight-color: transparent;
+}
+/* 滑动玻璃胶囊：绝对定位在按钮层之下，按选中索引位移 */
+.glass-tabbar .tab-pill {
+  position: absolute;
+  top: 4px; bottom: 4px; left: 8px;
+  border-radius: 999px;
+  background: var(--gm-glass-fill);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  border: 1px solid var(--gm-glass-border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .10), inset 0 1px 0 rgba(255, 255, 255, .35);
+  /* 审查修正：去掉 1.4 过冲（峰值 5% 会让 pill 探出圆角条），改用平滑缓出 */
+  transition: left .3s cubic-bezier(.32, .72, 0, 1), width .3s cubic-bezier(.32, .72, 0, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.glass-tabbar button {
+  position: relative; z-index: 1;
+  flex: 1; min-height: 52px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 0; background: none; cursor: pointer;
+  font-size: 12px; color: var(--ant-color-text-secondary, #595959);
+  padding: 6px 0; border-radius: 999px;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .2s ease, transform .18s cubic-bezier(.34, 1.4, .64, 1);
+}
+.glass-tabbar button .anticon { font-size: 20px; transition: transform .22s cubic-bezier(.34, 1.4, .64, 1); }
+/* 选中项：图标轻微放大 + 主色（胶囊在背后滑动） */
+/* 审查修正：accent 在浅色主题（薄荷 2.2:1）对比不足，选中文字用正文色，仅图标吃 accent */
+.glass-tabbar button.tab-on { color: var(--ant-color-text, rgba(0, 0, 0, .88)); font-weight: 600; }
+.glass-tabbar button.tab-on .anticon { color: var(--gm-accent); }
+.glass-tabbar button.tab-on .anticon { transform: scale(1.08); }
+/* 按下反馈：原生 tab 的轻微下沉（非矩形高亮） */
+.glass-tabbar button:active { transform: scale(.92); }
+/* 添加谷子：主操作高亮 —— accent 渐变圆钮，纯图标无文字（iOS 主操作惯例） */
+.glass-tabbar button.tab-add { color: #fff; }
+.glass-tabbar button.tab-add .anticon { background: linear-gradient(135deg, var(--gm-accent), var(--gm-deep)); color: #fff; width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 4px 14px color-mix(in srgb, var(--gm-accent) 45%, transparent); margin-top: 0; }
+.glass-tabbar button.tab-add:active { transform: scale(.94); }
+/* 审查修正：无 WebGL2 / context lost 时 nav 回 CSS 玻璃，pill 与栏同色会几乎不可见 */
+.glass-tabbar[data-liquid-glass="fallback"] .tab-pill {
+  background: var(--ant-color-fill-secondary, rgba(0, 0, 0, .08));
+  border-color: var(--ant-color-border, #d9d9d9);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-tabbar .tab-pill, .glass-tabbar button, .glass-tabbar button .anticon { transition: none; }
+}
+
+/* 受光层（照亮系统，移植自 liquid-glass-web）：radial-gradient 圆心由
+   --lx/--ly 实时指向光源，soft-light 混合；JS 控制 opacity 衰减 */
+.lit-glow {
+  position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--lx, 50%) var(--ly, 50%),
+    rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.25) 40%, transparent 70%);
+  mix-blend-mode: soft-light;
+  opacity: 0; transition: opacity 0.25s;
+}
+/* 触控设备上避免按住导航触发系统手势冲突（果冻按压用 pointer events）
+   同时全局关闭 WebKit 矩形点击高亮 */
+button, .ant-btn, a, .lib-entry-btn, .theme-pack-card,
+.my-list-item, .recent-row, .shelf-item, .cabinet-cell,
+.ant-select, .ant-input, .ant-picker, .ant-modal-wrap {
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-tabbar button, .topbar .ant-btn { touch-action: manipulation; }
+
+/* Space.Compact 内 Input 与 Button 高度偶发不齐（antd 6）：强制同高对齐 */
+.barcode-compact .ant-input, .barcode-compact .ant-btn { height: 40px; }
+.barcode-compact .ant-input-affix-wrapper { height: 40px; }
+
+/* iOS Safari 自动放大修复：聚焦字号 <16px 的输入框时 iOS 会强制缩放页面。
+   手机端把所有输入控件字号提到 16px（≥阈值即不触发），桌面端维持 14px 不变。
+   不用 viewport maximum-scale=1 硬禁——那会连累 Android 上的无障碍捏合缩放。 */
+@media (max-width: 768px) {
+  input, textarea, select,
+  .ant-input, .ant-input-affix-wrapper input, .ant-input-affix-wrapper textarea,
+  .ant-input-number input, .ant-select-selection-search-input,
+  .ant-select-selector input, .ant-picker input,
+  .ant-form input[type="date"], .ant-form input[type="number"] {
+    font-size: 16px !important;
+  }
+}
+
+.mobile-nav .brand { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 20px; color: rgba(0, 0, 0, .88); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.mobile-nav .brand-avatar { background: linear-gradient(135deg, var(--gm-accent), var(--gm-deep)) !important; }
+.page-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; } .page-heading h2 { margin: 0 0 4px; }
+.dashboard-grid, .wish-grid { margin-top: 16px; } .filter-card { margin-bottom: 16px; } .wish-search { max-width: 420px; margin-bottom: 20px; }
+.bar-row { display: grid; grid-template-columns: 70px 1fr 40px; gap: 10px; align-items: center; margin: 14px 0; }.bar-row div { height: 8px; background: var(--gm-fill); border-radius: 8px; overflow: hidden; }.bar-row i { display: block; height: 100%; background: var(--gm-accent); border-radius: 8px; }
+.recent-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--gm-fill); }.recent-row > span:not(.recent-avatar) { flex: 1; min-width: 0; }.recent-row small { display: block; color: var(--gm-text-secondary); font-size: 13px; margin-top: 3px; }.recent-avatar { border-radius: 8px !important; flex: 0 0 48px; width: 48px !important; height: 48px !important; }
+.goods-placeholder { height: 190px; display: grid; place-items: center; background: linear-gradient(135deg, var(--gm-tint1), var(--gm-tint2)); color: var(--gm-accent); font-size: 48px; font-weight: 700; }
+.goods-placeholder-sm { width: 64px; height: 64px; display: grid; place-items: center; background: linear-gradient(135deg, var(--gm-tint1), var(--gm-tint2)); color: var(--gm-accent); font-size: 20px; font-weight: 700; border-radius: 6px; }
+
+/* 列表卡片勾选（P1 批量操作）：勾选框 28px 达到移动端最小触控目标 */
+.goods-cover { position: relative; }
+.goods-cover .goods-select { position: absolute; top: 10px; left: 10px; z-index: 2; width: 28px; height: 28px; cursor: pointer; accent-color: var(--gm-accent); }
+.goods-card.selected { outline: 2px solid var(--gm-accent); outline-offset: -2px; border-radius: 8px; }
+.batch-bar { margin-bottom: 16px; position: sticky; top: 0; z-index: 5; }
+.list-pagination { display: flex; justify-content: center; margin: 24px 0; }
+
+/* 数据体检页 */
+.audit-num { font-size: 34px; font-weight: 700; margin-top: 6px; }
+.audit-group { margin-bottom: 20px; }
+.audit-issue { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--gm-fill); }
+.audit-issue-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 晒柜 2.0（格子 + 拖拽落位）：底色/边框走 antd 语义变量，暗色模式自动适配 */
+.cabinet-grid-wrap { padding: 16px; border-radius: 12px; background: var(--ant-color-fill-quaternary, rgba(0,0,0,.02)); border: 1px dashed var(--gm-accent); }
+.cabinet-grid { display: grid; gap: 8px; }
+.cabinet-cell { position: relative; aspect-ratio: 3/4; background: var(--ant-color-bg-container, rgba(255,255,255,.85)); border: 1px solid var(--gm-border); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
+.cabinet-cell .cabinet-empty { color: var(--gm-text-faint); font-size: 13px; }
+.cabinet-cell .cabinet-thumb { width: 100%; height: 70%; object-fit: cover; cursor: pointer; }
+.cabinet-cell .cabinet-name { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
+.cabinet-cell .ant-btn { position: absolute; top: 4px; right: 4px; }
+.cabinet-pickup { width: 72px; cursor: grab; text-align: center; }
+.cabinet-pickup img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+.cabinet-pickup span { display: block; font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 备份历史列表 */
+.backup-list { margin-top: 8px; }
+.backup-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--gm-fill); flex-wrap: nowrap; }
+.backup-item span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backup-item .ant-btn { flex-shrink: 0; }
+
+/* 年度对比双柱：去年柱改中性灰（原 #bfa0c0 对比 2.34:1 不足，且不只靠色相区分） */
+.year-compare { display: flex; gap: 4px; align-items: flex-end; height: 140px; padding: 0 4px; }
+.yc-month { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+.yc-bars { flex: 1; display: flex; gap: 3px; align-items: flex-end; width: 100%; justify-content: center; }
+.yc-bar { width: 8px; min-height: 2px; border-radius: 3px 3px 0 0; }
+.yc-bar-cur { background: var(--gm-accent); }
+.yc-bar-prev { background: var(--ant-color-text-quaternary, #bfbfbf); }
+.yc-month > span { font-size: 12px; color: var(--gm-text-secondary); }
+.yc-legend { margin-right: 16px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.yc-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* 晒柜缩略图统一尺寸 */
+.cabinet-thumb { width: 100%; height: 70%; object-fit: cover; cursor: pointer; }
+.shelf-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+.pickup-thumb { width: 64px !important; height: 64px !important; object-fit: cover; border-radius: 6px; }
+/* 审查修正①：antd 6 的 Image 把自定义 className 落在 img 本体上（wrapper
+   不带 .goods-photo），旧 .goods-photo.ant-image 系列是永不匹配的死选择器。
+   规则直接作用于 img（即 .goods-photo）：宽高、居中裁切、block 消基线缝隙。 */
+.goods-photo { display: block; width: 100%; height: 190px; object-fit: cover; object-position: center; }
+.login-screen { min-height: 100vh; display: grid; place-items: center; background: var(--ant-color-bg-layout, #f7f8fa); }.login-card { width: min(390px, calc(100% - 32px)); text-align: center; }.login-card .ant-input-password, .login-card button { margin-top: 12px; }.login-error { margin-top: 12px; text-align: left; }
+.loading { min-height: 100vh; display: grid; place-items: center; }
+@media (max-width: 768px) { .content { padding: 16px 16px calc(92px + env(safe-area-inset-bottom, 0px)); }.topbar { padding: 0 12px; padding-top: env(safe-area-inset-top, 0px); }.topbar .ant-tag { display: none; }.page-heading { align-items: flex-start; gap: 12px; }.page-heading h2 { font-size: 22px; } }@media (max-width: 768px) {
+.global-search { display: none; }
+.mobile-search-button { display: inline-flex; margin-left: auto; }
+.topbar-actions { margin-left: 0 !important; }
+.batch-bar { top: calc(64px + env(safe-area-inset-top, 0px)); }
+}
+.barcode-video { display: block; width: 100%; min-height: 180px; max-height: 300px; object-fit: cover; border-radius: 8px; background: #111; margin-bottom: 12px; }
+.ant-modal-wrap, .ant-modal-body, .ant-select-dropdown { overscroll-behavior: contain; }
+.type-list { margin-top: 12px; }
+.welcome-screen { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--ant-color-bg-layout); }
+.welcome-card { width: min(520px, 100%); }
+
+.settings-card { margin-top: 16px; }
+
+/* 手机"我的"页：菜单整体下移，不贴顶 */
+@media (max-width: 768px) { .my-page-card { margin-top: 20px; } }
+
+/* 主题方案卡片（theme pack）：色板条 + 名称 + 状态角标 */
+.theme-pack-card {
+  width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  padding: 10px; border: 1px solid var(--gm-border); border-radius: 12px;
+  background: var(--ant-color-bg-container, #fff); cursor: pointer; text-align: left;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.theme-pack-card:hover { border-color: var(--gm-accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.theme-pack-on { border-color: var(--gm-accent); box-shadow: 0 0 0 1px var(--gm-accent); }
+.theme-pack-strip { display: block; height: 10px; border-radius: 6px; }
+.theme-pack-name { font-size: 13px; font-weight: 600; color: var(--ant-color-text, rgba(0,0,0,.88)); display: flex; align-items: center; }
+.theme-pack-state { font-size: 12px; color: var(--gm-accent); min-height: 16px; display: flex; align-items: center; gap: 3px; }
+.theme-pack-state em.theme-pack-preview { font-style: normal; color: var(--ant-color-text-secondary, #595959); }
+
+/* 图片编辑：上传列表项上的操作按钮 + 编辑弹窗的裁剪画布 */
+.image-editor-item { position: relative; display: inline-block; }
+.image-editor-actions { position: absolute; right: 2px; bottom: 2px; z-index: 2; display: flex; gap: 2px; }
+.image-editor-actions .ant-btn { color: #fff !important; background: rgba(0, 0, 0, .55) !important; }
+/* 列表缩略图由 Upload 渲染，放大预览用一组 1px 的 Image 承接，不占位 */
+.image-editor-preview { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.image-crop-stage { position: relative; height: 320px; overflow: hidden; border-radius: 8px; background: #000; }
+.image-crop-placeholder { height: 320px; }
+
+/* 一言卡片：左对齐正文 + 底部出处与换一句按钮 */
+.hitokoto-card { margin-bottom: 16px; }
+.hitokoto-text { margin: 0 !important; font-size: 16px; line-height: 1.9; }
+.hitokoto-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+
+/* 柱状图：flex 列容器，柱体高度按百分比撑满容器；柱体改纯主色（渐变收敛） */
+.trend-chart { display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-top: 8px; }
+.trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+.trend-col b { font-size: 12px; color: var(--gm-text-secondary); }
+.trend-col i { display: block; width: 100%; margin: 4px 0; background: var(--gm-accent); border-radius: 4px 4px 0 0; transition: height .3s; }
+.trend-col span { font-size: 12px; color: var(--gm-text-secondary); white-space: nowrap; }
+
+/* 壁纸背景层：固定铺满；功能层（顶栏/侧栏/底部导航）全部浮在其上，
+   内容从玻璃下滑过 —— Liquid Glass "content peeks through" 结构 */
+.app-layout { position: relative; background: var(--ant-color-bg-layout, #f7f8fa); }
+/* 沉浸状态栏：壁纸 fixed inset:0 天然铺满全屏（含状态栏底下），html/body 不限高即可 */
+html, body { height: 100%; }
+.app-layout.has-wallpaper { background: transparent; }
+.app-wallpaper, .app-wallpaper-mask { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.app-wallpaper { background-size: cover; background-position: center; }
+/* 仅在设置壁纸时让内容区透出背景，否则保持主题底色 */
+.app-layout.has-wallpaper .app-main, .app-layout.has-wallpaper .content-scroll { background: transparent !important; }
+.app-layout > .ant-layout { position: relative; z-index: 1; background: transparent !important; }
+.app-layout .ant-layout-sider { position: relative; z-index: 2; border-right: 1px solid var(--gm-glass-border); }
+.app-layout .topbar { background: var(--gm-glass-fill); }
+.wallpaper-preview { height: 120px; margin-bottom: 16px; border-radius: 8px; background-size: cover; background-position: center; border: 1px solid var(--gm-border); }
+
+/* 晒柜：一层柜子一行，横向滚动不换行 */
+.cabinet-shelf { margin-bottom: 16px; }
+.shelf-row { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 6px; }
+.shelf-item { flex: 0 0 132px; cursor: pointer; text-align: center; transition: transform .2s; }
+.shelf-item:hover { transform: translateY(-4px); }
+.shelf-item img, .shelf-item .goods-placeholder { width: 132px; height: 132px; border-radius: 8px; object-fit: cover; }
+.shelf-item .goods-placeholder { height: 132px; font-size: 34px; }
+.shelf-item span { display: block; margin-top: 6px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf-item small { display: block; color: var(--gm-text-secondary); font-size: 12px; }
+.detail-photo { width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px; margin-bottom: 16px; }
+
+/* 年度成就徽章 */
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
+.medal { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 10px; background: var(--ant-color-fill-quaternary, #fafafa); opacity: .45; text-align: center; }
+.medal-on { opacity: 1; background: linear-gradient(135deg, var(--gm-tint1), var(--gm-tint2)); }
+.medal span { font-size: 22px; }
+.medal b { font-size: 12px; }
+.medal small { font-size: 12px; color: var(--gm-text-secondary); line-height: 1.4; }
+
+/* 搜索框彻底无底色：wrapper/addon/input 全层级透明，覆盖 antd hover/focus 态 */
+.global-search .ant-input-search > .ant-input-group-addon,
+.mobile-global-search .ant-input-search > .ant-input-group-addon { background: transparent !important; }
+.global-search .ant-input-search .ant-input,
+.mobile-global-search .ant-input-search .ant-input { background: transparent !important; box-shadow: none !important; }
+.global-search .ant-input-search .ant-input:hover,
+.global-search .ant-input-search .ant-input:focus,
+.mobile-global-search .ant-input-search .ant-input:hover,
+.mobile-global-search .ant-input-search .ant-input:focus { background: transparent !important; }
+.global-search .ant-input-search > .ant-input-group-addon .ant-btn,
+.mobile-global-search .ant-input-search > .ant-input-group-addon .ant-btn { background: transparent !important; box-shadow: none !important; border: 1px solid var(--gm-glass-border); border-left: none; }
+
+/* ===== 手机双列谷子卡整齐化 ===== */
+/* 卡片等高：Col 内卡片 flex 拉伸，同一行两张卡底部对齐 */
+.goods-card { height: 100%; display: flex; flex-direction: column; }
+.goods-card .ant-card-body { flex: 1; display: flex; flex-direction: column; padding: 10px; }
+.goods-card .ant-card-meta { flex: 1; }
+.goods-card .ant-card-actions { display: none; } /* 双列卡隐藏 actions 行（编辑在弹窗），去参差 */
+@media (min-width: 769px) { .goods-card .ant-card-actions { display: flex; } .goods-card { height: auto; } }
+/* 名称最多 2 行截断，超出省略——两卡高度一致 */
+.goods-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; min-height: 1.4em; font-size: 14px; }
+/* 描述副行 1 行截断 */
+.goods-card-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+/* 手机双列：图片高度收窄为 130px（190px 在窄卡里头重脚轻） */
+@media (max-width: 768px) {
+  .goods-photo { height: 130px !important; }
+  .goods-placeholder { height: 130px !important; font-size: 34px; }
+}
+
+/* ⑤ 添加谷子弹窗在手机上铺满（720px 内联宽度超出视口），日期等字段不再被挤出屏幕 */
+@media (max-width: 768px) {
+  .ant-modal.modal-goods-form {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    margin: 8px auto;
+    top: 8px;
+  }
+  /* 原生 date input 不收缩导致"购买日期过长"：强制随容器收缩 */
+  .ant-modal input[type="date"] { width: 100%; min-width: 0; }
+}
+
+/* 移动端 small 按钮触控目标补足：AntD small 高 24px 低于 28px 最小目标 */
+@media (max-width: 768px) {
+  .ant-btn-sm { min-height: 32px; min-width: 32px; }
+  .ant-btn-sm.ant-btn-icon-only { min-width: 32px; }
+}
+
+/* 谷子字典入口按钮（我的谷子页筛选行）：轻量描边小按钮，不抢主操作色彩预算 */
+.lib-entry-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 32px; padding: 0 12px;
+  border: 1px solid var(--gm-border); border-radius: 8px;
+  background: transparent; color: var(--ant-color-text, rgba(0,0,0,.88));
+  font-size: 14px; cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.lib-entry-btn:hover { border-color: var(--gm-accent); color: var(--gm-accent); }
+.lib-entry-btn:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .lib-entry-btn { transition: none; } }

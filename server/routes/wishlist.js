@@ -1,0 +1,10 @@
+const express = require('express');
+const { pool, getAllWishlist, getWishlistById, insertWish, updateWish, deleteWish, insertGoods } = require('../lib/db');
+const { sanitizeGoods, sanitizeWish } = require('../lib/normalize');
+const router = express.Router();
+router.get('/', async (req, res) => res.json(await getAllWishlist()));
+router.post('/', async (req, res) => { const w = sanitizeWish(req.body || {}); if (!w.name) return res.status(400).json({ error: '谷子名称不能为空' }); await insertWish(w); res.json(w); });
+router.put('/:id', async (req, res) => { const old = await getWishlistById(req.params.id); if (!old) return res.status(404).json({ error: '找不到这条记录' }); const w = sanitizeWish({ ...old, ...(req.body || {}) }, old); await updateWish(w); res.json(w); });
+router.delete('/:id', async (req, res) => { if (!await getWishlistById(req.params.id)) return res.status(404).json({ error: '找不到这条记录' }); await deleteWish(req.params.id); res.json({ ok: true }); });
+router.post('/:id/own', async (req, res) => { const w = await getWishlistById(req.params.id); if (!w) return res.status(404).json({ error: '找不到这条记录' }); const now = new Date(); const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; const g = sanitizeGoods({ name: w.name, type: w.type, ip: w.ip, character: w.character, price: w.price, note: w.note, status: '在库', quantity: 1, purchaseDate: today }); const c = await pool.getConnection(); try { await c.beginTransaction(); await insertGoods(g, c); await deleteWish(w.id, c); await c.commit(); } catch (e) { await c.rollback(); throw e; } finally { c.release(); } res.json(g); });
+module.exports = router;

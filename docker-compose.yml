@@ -1,0 +1,52 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: goods-manager-mysql
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-goodsmanager}
+      - MYSQL_DATABASE=goods_manager
+      - MYSQL_USER=goods
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-goodsmanager}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - goods-manager-mysql-data:/var/lib/mysql
+    healthcheck:
+      # mysqladmin ping 只探「mysqld 是否在监听」，不校验密码；
+      # 首次初始化（建库/建账号/InnoDB）在 NAS 磁盘上要 60-90 秒，
+      # 必须 start_period 内不计 retries，否则初始化未完就被判死
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    ports:
+      - "13306:3306"
+  goods-manager:
+    build:
+      context: .
+      args:
+        # 国内网络拉 npm 依赖慢时可换成：NPM_REGISTRY=https://registry.npmmirror.com
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    container_name: goods-manager
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "5211:5210"          # 左边端口可改成 NAS 上没被占用的端口
+    environment:
+      - TZ=Asia/Shanghai
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_USER=goods
+      - DB_PASSWORD=${MYSQL_PASSWORD:-goodsmanager}
+      - DB_NAME=goods_manager
+    volumes:
+      - ./data:/app/data     # 上传图片 + 每日备份 + 升级备份都在此目录（MySQL 数据在命名卷，不在这里）
+
+volumes:
+  goods-manager-mysql-data:

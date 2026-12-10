@@ -1,0 +1,25 @@
+{
+  "name": "@goods-manager/server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "谷仓后端：Express API、鉴权、图片上传、Excel 导入导出、备份恢复",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "helmet": "^8.3.0",
+    "multer": "^1.4.5-lts.1",
+    "mysql2": "^3.11.5"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.33.5"
+  }
+}
